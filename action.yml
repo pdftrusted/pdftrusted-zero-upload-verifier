@@ -1,0 +1,62 @@
+name: "PDFTrusted Zero-Upload Verifier"
+description: "Fail a workflow when a _headers file or a live page stops telling browsers to block sending data to other sites."
+author: "PDFTrusted"
+branding:
+  icon: "shield"
+  color: "green"
+
+inputs:
+  mode:
+    description: "'headers' (a local _headers file) or 'site' (a live URL)"
+    required: false
+    default: "headers"
+  target:
+    description: "Path to the _headers file (mode: headers) or the URL (mode: site)"
+    required: true
+  route:
+    description: "_headers rule to read (mode: headers)"
+    required: false
+    default: "/*"
+  host:
+    description: "The site the _headers file is for, such as www.example.com (mode: headers), so a policy that names its own address is read as 'self'"
+    required: false
+    default: ""
+  strict:
+    description: "'true' (default) fails the step when sending to other sites is not blocked; 'false' only reports"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run the verifier
+      shell: bash
+      # Inputs go through environment variables, never pasted into the script,
+      # so a value cannot inject shell commands.
+      env:
+        PV_MODE: ${{ inputs.mode }}
+        PV_TARGET: ${{ inputs.target }}
+        PV_ROUTE: ${{ inputs.route }}
+        PV_HOST: ${{ inputs.host }}
+        PV_STRICT: ${{ inputs.strict }}
+        PV_CLI: ${{ github.action_path }}/bin/cli.mjs
+      run: |
+        if ! command -v node >/dev/null 2>&1; then
+          echo "Node.js 20 or newer is needed on the runner (add actions/setup-node before this step)." >&2
+          exit 2
+        fi
+        args=()
+        # Anything except an explicit "false" keeps the check strict, so a typo cannot switch it off.
+        case "$(printf '%s' "$PV_STRICT" | tr '[:upper:]' '[:lower:]')" in
+          false) ;;
+          *) args+=(--strict) ;;
+        esac
+        # "--" ends the options, so a target that starts with a dash is still read as the target.
+        case "$PV_MODE" in
+          site) node "$PV_CLI" verify-site --markdown "${args[@]}" -- "$PV_TARGET" ;;
+          headers)
+            if [ -n "$PV_ROUTE" ]; then args+=(--route "$PV_ROUTE"); fi
+            if [ -n "$PV_HOST" ]; then args+=(--host "$PV_HOST"); fi
+            node "$PV_CLI" verify-headers --markdown "${args[@]}" -- "$PV_TARGET" ;;
+          *) echo "Unknown mode: $PV_MODE (use 'headers' or 'site')" >&2; exit 2 ;;
+        esac

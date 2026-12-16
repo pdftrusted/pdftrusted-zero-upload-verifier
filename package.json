@@ -1,0 +1,58 @@
+{
+  "name": "pdftrusted-zero-upload-verifier",
+  "version": "1.0.0",
+  "description": "Audit a site's Content-Security-Policy and security headers, and inspect PDFs on your own computer for metadata, scripts, automatic actions and hidden personal data. No dependencies.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./csp": "./src/csp-auditor.mjs",
+    "./pdf": "./src/pdf-inspector.mjs"
+  },
+  "bin": {
+    "pdftrusted-verify": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "examples/make-examples.mjs",
+    "action.yml",
+    "ARCHITECTURE.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "SECURITY.md",
+    "THIRD_PARTY_LICENSES.md"
+  ],
+  "scripts": {
+    "test": "node --test test/verifier.test.mjs",
+    "verify:help": "node ./bin/cli.mjs --help"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "pdf",
+    "privacy",
+    "zero-upload",
+    "csp",
+    "content-security-policy",
+    "security-headers",
+    "pdf-metadata",
+    "pdf-javascript",
+    "github-action",
+    "pdftrusted"
+  ],
+  "author": "PDFTrusted (https://www.pdftrusted.com)",
+  "homepage": "https://github.com/pdftrusted/pdftrusted-zero-upload-verifier#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pdftrusted/pdftrusted-zero-upload-verifier.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pdftrusted/pdftrusted-zero-upload-verifier/issues"
+  },
+  "license": "Apache-2.0"
+}

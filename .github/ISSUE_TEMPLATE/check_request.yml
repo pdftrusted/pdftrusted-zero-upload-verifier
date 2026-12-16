@@ -1,0 +1,27 @@
+name: New check
+description: Suggest a header check, or something else inspect-pdf should find.
+labels: ["enhancement"]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Proposed check
+      placeholder: "For example: report names inside digital signatures"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What does it protect against?
+      description: The real privacy or security problem, and where the data sits (a header, or a part of a PDF).
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Fits the project
+      options:
+        - label: Works with Node.js built-in modules only (no dependencies)
+          required: false
+        - label: Runs on the user's own computer, with no upload
+          required: false

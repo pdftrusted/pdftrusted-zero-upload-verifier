@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20, 22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Unit tests
+        run: npm test
+      - name: CLI help
+        run: npm run verify:help
+      - name: CLI on the example _headers file
+        run: node ./bin/cli.mjs verify-headers ./test/fixtures/_headers --strict
+      - name: Exit codes (1 for a rule without a policy, 2 for a mistyped option)
+        run: |
+          set +e
+          node ./bin/cli.mjs verify-headers ./test/fixtures/_headers --route "/assets/*" --strict
+          code=$?
+          if [ "$code" -ne 1 ]; then echo "Expected exit code 1, got $code" >&2; exit 1; fi
+          node ./bin/cli.mjs verify-headers ./test/fixtures/_headers --stict
+          code=$?
+          if [ "$code" -ne 2 ]; then echo "Expected exit code 2, got $code" >&2; exit 1; fi
+      - name: Build and inspect the README's example PDFs
+        run: |
+          node ./examples/make-examples.mjs
+          set +e
+          node ./bin/cli.mjs inspect-pdf ./examples --strict
+          code=$?
+          if [ "$code" -ne 1 ]; then echo "Expected exit code 1 (both examples are HIGH), got $code" >&2; exit 1; fi
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use this repository as an Action
+        uses: ./
+        with:
+          mode: headers
+          target: ./test/fixtures/_headers
+          host: www.example.com
+          strict: "true"
+      - name: A weak rule must fail the Action
+        id: weak
+        continue-on-error: true
+        uses: ./
+        with:
+          mode: headers
+          target: ./test/fixtures/_headers
+          route: /assets/*
+          strict: "true"
+      - name: Check that the weak rule failed
+        if: steps.weak.outcome != 'failure'
+        run: |
+          echo "Expected the /assets/* rule (no CSP) to fail." >&2
+          exit 1
+      - name: A misspelt strict value must still fail the Action
+        id: typo
+        continue-on-error: true
+        uses: ./
+        with:
+          mode: headers
+          target: ./test/fixtures/_headers
+          route: /assets/*
+          strict: "True "
+      - name: Check that the misspelt value failed
+        if: steps.typo.outcome != 'failure'
+        run: |
+          echo "Expected strict to stay on for any value except 'false'." >&2
+          exit 1
